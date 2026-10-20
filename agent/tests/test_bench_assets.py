@@ -223,6 +223,18 @@ index_html_path = "drive/www/drive.html"
         self.assertEqual(result["reason"], "no_public_assets")
         self.assertEqual(list(self.sites_assets_dir.iterdir()), [])
 
+    def test_missing_public_skip_survives_failing_login_logout_hook(self):
+        with patch.object(self.bench, "docker_execute", return_value={"returncode": 44}) as execute:
+            self.assertFalse(self.bench.copy_container_public_assets("drive"))
+        script = shlex.split(execute.call_args.args[0])[2]
+        result = subprocess.run(
+            ["bash", "-c", "trap 'false' EXIT; " + script],
+            cwd=self.bench_dir,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 44)
+
     def test_container_copy_errors_are_not_reported_as_missing_public(self):
         for returncode in (1, 2, 125, 127):
             with self.subTest(returncode=returncode):

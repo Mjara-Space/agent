@@ -720,8 +720,9 @@ class Bench(Base):
         app_public_path = f"apps/{app}/{app}/public"
         assets_path = f"sites/assets/{app}"
         script = (
-            "set -eu; "
+            # Check before errexit: login-shell logout hooks can override a nonzero exit.
             "if [ ! -d {app_public_path} ]; then exit 44; fi; "
+            "set -eu; "
             "mkdir -p sites/assets; "
             "staging=$(mktemp -d {staging_template}); "
             'trap \'rm -rf "$staging"\' EXIT; '
