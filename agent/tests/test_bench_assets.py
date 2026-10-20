@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from jinja2 import Environment, FileSystemLoader
+
 from agent.base import AgentException
 from agent.bench import Bench
 
@@ -294,6 +296,18 @@ index_html_path = "drive/www/drive.html"
                             self.bench.copy_app_public_assets("drive", public)
                 self.assertEqual((assets / "keep.js").read_text(), "working assets")
                 self.assertEqual(list(self.sites_assets_dir.glob(".drive.sync-*")), [])
+
+    def test_agent_http_timeout_allows_dependency_copy(self):
+        templates = Path(__file__).resolve().parents[1] / "templates"
+        template = Environment(loader=FileSystemLoader(templates)).get_template(
+            "agent/supervisor.conf.jinja2"
+        )
+        rendered = template.render(
+            directory="/home/frappe/agent", user="frappe", redis_port=25025,
+            web_port=25052, gunicorn_workers=2, workers=2,
+        )
+        command = next(line for line in rendered.splitlines() if line.startswith("command="))
+        self.assertIn("--timeout 120", command)
 
     def test_sync_generated_app_assets_reports_missing_references(self):
         self._create_drive_app(asset_name="missing.js", include_public_asset=False)
