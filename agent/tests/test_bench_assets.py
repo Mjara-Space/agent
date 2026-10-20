@@ -299,7 +299,7 @@ index_html_path = "drive/www/drive.html"
 
     def test_agent_http_timeout_allows_dependency_copy(self):
         templates = Path(__file__).resolve().parents[1] / "templates"
-        template = Environment(loader=FileSystemLoader(templates)).get_template(
+        template = Environment(loader=FileSystemLoader(str(templates))).get_template(
             "agent/supervisor.conf.jinja2"
         )
         rendered = template.render(
