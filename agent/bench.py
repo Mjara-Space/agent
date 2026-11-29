@@ -985,7 +985,16 @@ class Bench(Base):
                 offset = 18000 - self.bench_config["web_port"]
                 rq_cache_port = 13000 + offset
 
-            rq_port_mapping = f"-p 0.0.0.0:{rq_port}:11000 "  # need to expose to secondary server
+            # Secondary servers reach Redis over the private network; the exporter uses localhost.
+            # Never publish on 0.0.0.0: Docker port publishing bypasses host firewalls like ufw.
+            rq_bind_ips = ["127.0.0.1"]
+            if (private_ip := self.bench_config.get("private_ip")) and private_ip not in rq_bind_ips:
+                rq_bind_ips.append(private_ip)
+
+            def publish(host_port, container_port):
+                return "".join(f"-p {ip}:{host_port}:{container_port} " for ip in rq_bind_ips)
+
+            rq_port_mapping = publish(rq_port, 11000)
 
             bench_directory = "/home/frappe/frappe-bench"
             mounts = self.prepare_mounts_on_host(bench_directory)
@@ -997,7 +1006,7 @@ class Bench(Base):
                 f"-p 127.0.0.1:{self.bench_config['web_port']}:8000 "
                 f"-p 127.0.0.1:{self.bench_config['socketio_port']}:9000 "
                 f"-p 127.0.0.1:{self.bench_config['codeserver_port']}:8088 "
-                f"-p 0.0.0.0:{rq_cache_port}:13000 "
+                f"{publish(rq_cache_port, 13000)}"
                 f"{rq_port_mapping if rq_port else ''}"
                 f"-p {ssh_ip}:{ssh_port}:2200 "
                 f"-v {self.sites_directory}:{bench_directory}/sites "
