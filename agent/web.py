@@ -8,6 +8,7 @@ import traceback
 from base64 import b64decode
 from functools import wraps
 from typing import TYPE_CHECKING
+from urllib.parse import urlparse
 
 from flask import Flask, Response, jsonify, request
 from passlib.hash import pbkdf2_sha256 as pbkdf2
@@ -430,7 +431,8 @@ def get_metrics():
         rq_port = bench.bench_config.get("rq_port")
         if rq_port is not None:
             try:
-                metrics = get_metrics(name, rq_port)
+                redis_password = urlparse(bench.common_site_config.get("redis_queue", "")).password
+                metrics = get_metrics(name, rq_port, redis_password)
                 benches_metrics.append(metrics)
             except RedisConnectionError:
                 """
